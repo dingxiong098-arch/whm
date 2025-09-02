@@ -1,0 +1,2943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WMS Dashboard - Warehouse Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #7c3aed;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-bg: #1e293b;
+            --light-bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .background-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.1;
+            background-image: 
+                repeating-linear-gradient(45deg, transparent, transparent 35px, rgba(255,255,255,.1) 35px, rgba(255,255,255,.1) 70px);
+            z-index: -1;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 280px;
+            right: 0;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        /* Notification System */
+        .notification-container {
+            position: relative;
+        }
+
+        .notification-icon {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--light-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 20px;
+        }
+
+        .notification-icon:hover {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(124, 58, 237, 0.1));
+            transform: scale(1.05);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger-color);
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .notification-dropdown {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            width: 380px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            display: none;
+            z-index: 1000;
+            max-height: 500px;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.active {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .notification-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .notification-header h3 {
+            font-size: 16px;
+            color: var(--text-primary);
+        }
+
+        .clear-all-btn {
+            font-size: 12px;
+            color: var(--primary-color);
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .clear-all-btn:hover {
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .notification-list {
+            max-height: 380px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            gap: 15px;
+        }
+
+        .notification-item:hover {
+            background: var(--light-bg);
+        }
+
+        .notification-item.unread {
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        .notification-icon-wrapper {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notification-icon-wrapper.danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+
+        .notification-icon-wrapper.warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+        }
+
+        .notification-icon-wrapper.info {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--primary-color);
+        }
+
+        .notification-icon-wrapper.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .notification-message {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .notification-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* User Menu */
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 15px;
+            background: var(--light-bg);
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .user-menu:hover {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(124, 58, 237, 0.1));
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .user-role {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .quick-action-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--light-bg);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 18px;
+        }
+
+        .quick-action-btn:hover {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(124, 58, 237, 0.1));
+            transform: scale(1.05);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 30px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .logo-text h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .logo-text p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .nav-menu {
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+        }
+
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.2);
+            color: #818cf8;
+            border-left: 4px solid #818cf8;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            width: 30px;
+            margin-right: 15px;
+        }
+
+        .nav-item-text {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: #ef4444;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            padding: 90px 30px 30px;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h2 {
+            font-size: 28px;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .header-left p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .header-btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--light-bg);
+        }
+
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px;
+            border-radius: 15px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn:hover {
+            background: var(--light-bg);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .stat-icon.blue { background: rgba(37, 99, 235, 0.1); color: #2563eb; }
+        .stat-icon.green { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .stat-icon.purple { background: rgba(124, 58, 237, 0.1); color: #7c3aed; }
+        .stat-icon.orange { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .stat-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 15px;
+        }
+
+        .stat-change.positive {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .stat-change.negative {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        /* Data Tables */
+        .data-table-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 30px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .table-header h3 {
+            font-size: 20px;
+            color: var(--text-primary);
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: var(--light-bg);
+            border-radius: 10px;
+            padding: 10px 15px;
+            gap: 10px;
+        }
+
+        .search-box input {
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 14px;
+            width: 250px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 15px;
+            background: var(--light-bg);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        tbody td {
+            padding: 15px;
+            color: var(--text-primary);
+            font-size: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tbody tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.active {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .status-badge.pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+        }
+
+        .status-badge.inactive {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .modal-header h3 {
+            font-size: 24px;
+            color: var(--text-primary);
+        }
+
+        .close-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: none;
+            background: var(--light-bg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid var(--border-color);
+        }
+
+        .btn-cancel {
+            padding: 12px 25px;
+            background: var(--light-bg);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-save {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Autocomplete Styles */
+        .autocomplete-container {
+            position: relative;
+        }
+
+        .autocomplete-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            z-index: 1000;
+        }
+
+        .autocomplete-suggestions.active {
+            display: block;
+        }
+
+        .autocomplete-suggestion {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .autocomplete-suggestion:hover,
+        .autocomplete-suggestion.selected {
+            background: var(--light-bg);
+        }
+
+        .autocomplete-suggestion.highlighted {
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        /* Charts Container */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-header h3 {
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+
+        .chart-placeholder {
+            height: 300px;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+
+        /* Warehouse Cards */
+        .warehouse-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .warehouse-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .warehouse-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(124, 58, 237, 0.1));
+            border-radius: 50%;
+            transform: translate(30px, -30px);
+        }
+
+        .warehouse-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .warehouse-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        .warehouse-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .warehouse-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .warehouse-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .warehouse-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .warehouse-stat {
+            text-align: center;
+        }
+
+        .warehouse-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .warehouse-stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 3000;
+        }
+
+        .toast {
+            background: white;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 300px;
+            animation: slideInRight 0.3s ease;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--danger-color);
+        }
+
+        .toast.warning {
+            border-left: 4px solid var(--warning-color);
+        }
+
+        .toast.info {
+            border-left: 4px solid var(--primary-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 70px 20px 20px;
+            }
+
+            .top-bar {
+                left: 0;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid,
+            .charts-grid,
+            .warehouse-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Icons (using Unicode symbols as placeholders) */
+        .icon::before {
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .icon-dashboard::before { content: "📊"; }
+        .icon-inventory::before { content: "📦"; }
+        .icon-location::before { content: "📍"; }
+        .icon-items::before { content: "📋"; }
+        .icon-settings::before { content: "⚙️"; }
+        .icon-warehouse::before { content: "🏭"; }
+        .icon-transaction::before { content: "💱"; }
+        .icon-report::before { content: "📈"; }
+        .icon-search::before { content: "🔍"; }
+        .icon-add::before { content: "➕"; }
+        .icon-edit::before { content: "✏️"; }
+        .icon-delete::before { content: "🗑️"; }
+        .icon-filter::before { content: "🔽"; }
+        .icon-export::before { content: "📤"; }
+        .icon-import::before { content: "📥"; }
+        .icon-notification::before { content: "🔔"; }
+        .icon-refresh::before { content: "🔄"; }
+        .icon-logout::before { content: "🚪"; }
+    </style>
+</head>
+<body>
+    <div class="background-pattern"></div>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <div class="top-bar-left">
+            <button class="quick-action-btn" onclick="toggleSidebar()">
+                ☰
+            </button>
+            <div>
+                <div style="font-size: 18px; font-weight: 600; color: var(--text-primary);">
+                    <span id="currentDateTime"></span>
+                </div>
+                <div style="font-size: 12px; color: var(--text-secondary);">
+                    System Status: <span style="color: var(--success-color); font-weight: 600;">All Systems Operational</span>
+                </div>
+            </div>
+        </div>
+        <div class="top-bar-right">
+            <div class="quick-actions">
+                <button class="quick-action-btn" onclick="refreshData()" title="Refresh Data">
+                    <span class="icon-refresh"></span>
+                </button>
+                <button class="quick-action-btn" onclick="openSearch()" title="Search">
+                    <span class="icon-search"></span>
+                </button>
+            </div>
+            
+            <!-- Notification System -->
+            <div class="notification-container">
+                <div class="notification-icon" onclick="toggleNotifications()">
+                    <span class="icon-notification"></span>
+                    <span class="notification-badge" id="notificationCount">5</span>
+                </div>
+                <div class="notification-dropdown" id="notificationDropdown">
+                    <div class="notification-header">
+                        <h3>Notifications</h3>
+                        <span class="clear-all-btn" onclick="clearAllNotifications()">Clear All</span>
+                    </div>
+                    <div class="notification-list" id="notificationList">
+                        <!-- Notifications will be dynamically added here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="user-menu" onclick="toggleUserMenu()">
+                <div class="user-avatar" id="userAvatar">JD</div>
+                <div class="user-info">
+                    <span class="user-name" id="userName">John Doe</span>
+                    <span class="user-role" id="userRole">Warehouse Manager</span>
+                </div>
+                <span style="font-size: 12px;">▼</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">WMS</div>
+                <div class="logo-text">
+                    <h1>Warehouse Pro</h1>
+                    <p>Management System</p>
+                </div>
+            </div>
+        </div>
+        <nav class="nav-menu">
+            <a href="#" class="nav-item active" onclick="showPage('dashboard')">
+                <span class="icon icon-dashboard"></span>
+                <span class="nav-item-text">Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" onclick="navigateToWarehouse('wh1')">
+                <span class="icon icon-warehouse"></span>
+                <span class="nav-item-text">Warehouse 1 - 成品</span>
+                <span class="nav-badge" id="wh1Badge">0</span>
+            </a>
+            <a href="#" class="nav-item" onclick="navigateToWarehouse('wh2')">
+                <span class="icon icon-warehouse"></span>
+                <span class="nav-item-text">Warehouse 2 - 低耗</span>
+            </a>
+            <a href="#" class="nav-item" onclick="navigateToWarehouse('wh3')">
+                <span class="icon icon-warehouse"></span>
+                <span class="nav-item-text">Warehouse 3 - 原材料</span>
+            </a>
+            <a href="#" class="nav-item" onclick="navigateToWarehouse('wh4')">
+                <span class="icon icon-warehouse"></span>
+                <span class="nav-item-text">Warehouse 4 - NG/废料</span>
+            </a>
+            <a href="#" class="nav-item" onclick="navigateToPage('transactions')">
+                <span class="icon icon-transaction"></span>
+                <span class="nav-item-text">Transactions</span>
+            </a>
+            <a href="#" class="nav-item" onclick="navigateToPage('reports')">
+                <span class="icon icon-report"></span>
+                <span class="nav-item-text">Reports</span>
+            </a>
+            <a href="#" class="nav-item" onclick="logout()" style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1);">
+                <span class="icon icon-logout"></span>
+                <span class="nav-item-text">Logout</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h2>Warehouse Management Dashboard</h2>
+                <p>Welcome back! Here's your warehouse overview for today.</p>
+            </div>
+            <div class="header-right">
+                <button class="header-btn btn-secondary" onclick="exportReport()">
+                    <span class="icon icon-export"></span>
+                    Export Report
+                </button>
+                <button class="header-btn btn-primary" onclick="showModal('itemModal')">
+                    <span class="icon icon-add"></span>
+                    Quick Add Item
+                </button>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('overview')">
+                <span class="icon icon-dashboard"></span>
+                Overview
+            </button>
+            <button class="tab-btn" onclick="showTab('inventory')">
+                <span class="icon icon-inventory"></span>
+                All Inventory
+            </button>
+            <button class="tab-btn" onclick="showTab('locations')">
+                <span class="icon icon-location"></span>
+                All Locations
+            </button>
+            <button class="tab-btn" onclick="showTab('items')">
+                <span class="icon icon-items"></span>
+                Item Master
+            </button>
+            <button class="tab-btn" onclick="showTab('settings')">
+                <span class="icon icon-settings"></span>
+                Settings
+            </button>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-value" id="totalItems">0</div>
+                            <div class="stat-label">Total Items in Stock</div>
+                        </div>
+                        <div class="stat-icon blue">📦</div>
+                    </div>
+                    <span class="stat-change positive">↑ Loading...</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-value" id="inventoryValue">¥0</div>
+                            <div class="stat-label">Total Inventory Value</div>
+                        </div>
+                        <div class="stat-icon green">💰</div>
+                    </div>
+                    <span class="stat-change positive">↑ Loading...</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-value" id="pendingTransactions">0</div>
+                            <div class="stat-label">Total Transactions</div>
+                        </div>
+                        <div class="stat-icon orange">⏳</div>
+                    </div>
+                    <span class="stat-change negative">↓ Loading...</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-value" id="warehouseUtilization">0%</div>
+                            <div class="stat-label">Unique SKUs</div>
+                        </div>
+                        <div class="stat-icon purple">📊</div>
+                    </div>
+                    <span class="stat-change positive">↑ Loading...</span>
+                </div>
+            </div>
+
+            <!-- Warehouse Overview Cards -->
+            <h3 style="margin-bottom: 20px; color: white; font-size: 22px;">Warehouse Status</h3>
+            <div class="warehouse-grid" id="warehouseGrid">
+                <!-- Will be populated by API -->
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Inventory Movement Trend</h3>
+                        <select style="padding: 8px; border-radius: 8px; border: 1px solid var(--border-color);" onchange="updateChart('movement', this.value)">
+                            <option value="7">Last 7 Days</option>
+                            <option value="30">Last 30 Days</option>
+                            <option value="90">Last 90 Days</option>
+                        </select>
+                    </div>
+                    <div class="chart-placeholder" id="movementChart">
+                        Loading chart data...
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Warehouse Capacity Overview</h3>
+                        <button class="btn-secondary" style="padding: 8px 15px; border-radius: 8px;" onclick="viewCapacityDetails()">View Details</button>
+                    </div>
+                    <div class="chart-placeholder" id="capacityChart">
+                        Loading chart data...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="data-table-container">
+                <div class="table-header">
+                    <h3>Recent Transactions</h3>
+                    <div class="search-box">
+                        <span class="icon icon-search"></span>
+                        <input type="text" placeholder="Search transactions..." onkeyup="searchTable(this, 'transactionsTable')">
+                    </div>
+                </div>
+                <table id="transactionsTable">
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Item</th>
+                            <th>Quantity</th>
+                            <th>Warehouse</th>
+                            <th>Reference</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody">
+                        <!-- Will be populated by API -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- All Inventory Tab -->
+        <div id="inventory" class="tab-content">
+            <div class="data-table-container">
+                <div class="table-header">
+                    <h3>Complete Inventory List</h3>
+                    <div style="display: flex; gap: 15px;">
+                        <select id="warehouseFilter" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);" onchange="filterInventory(this.value)">
+                            <option value="all">All Warehouses</option>
+                            <option value="1">Warehouse 1</option>
+                            <option value="2">Warehouse 2</option>
+                            <option value="3">Warehouse 3</option>
+                            <option value="4">Warehouse 4</option>
+                        </select>
+                        <div class="search-box">
+                            <span class="icon icon-search"></span>
+                            <input type="text" placeholder="Search inventory..." onkeyup="searchTable(this, 'inventoryTable')">
+                        </div>
+                    </div>
+                </div>
+                        <table id="inventoryTable">
+                            <thead>
+                                <tr>
+                                    <th>SKU</th>
+                                    <th>Lot No</th>
+                                    <th>Warehouse</th>
+                                    <th>Quantity</th>
+                                    <th>Min Stock</th>
+                                    <th>Stock Status</th>
+                                    <th>Availability</th>
+                                    <th>Last Updated</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody">
+                                <!-- Will be populated by API -->
+                            </tbody>
+                        </table>
+            </div>
+        </div>
+
+        <!-- All Locations Tab -->
+        <div id="locations" class="tab-content">
+            <div class="data-table-container">
+                <div class="table-header">
+                    <h3>Location Management</h3>
+                    <button class="btn-primary" style="padding: 10px 20px; border-radius: 10px; border: none;" onclick="showModal('locationModal')">
+                        <span class="icon icon-add"></span>
+                        Add Location
+                    </button>
+                </div>
+                <table id="locationsTable">
+                    <thead>
+                        <tr>
+                            <th>Location Code</th>
+                            <th>Warehouse</th>
+                            <th>Zone</th>
+                            <th>Aisle</th>
+                            <th>Rack</th>
+                            <th>Level</th>
+                            <th>Capacity</th>
+                            <th>Used</th>
+                            <th>Available</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="locationsTableBody">
+                        <!-- Will be populated if locations table exists -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Item Master Tab -->
+        <div id="items" class="tab-content">
+            <div class="data-table-container">
+                <div class="table-header">
+                    <h3>Item Master List</h3>
+                    <button class="btn-primary" onclick="showItemModal()" style="padding: 10px 20px; border-radius: 10px; border: none;">
+                        <span class="icon icon-add"></span>
+                        Add New Item
+                    </button>
+                </div>
+                <table id="itemsTable">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Currency</th>
+                            <th>UoM</th>
+                            <th>UoM Mapping</th>
+                            <th>Assigned Warehouses</th>
+                            <th>Min Stock</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTableBody">
+                        <!-- Will be populated if items table exists -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings" class="tab-content">
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;">
+                <!-- Settings Menu -->
+                <div class="data-table-container">
+                    <h3 style="margin-bottom: 20px;">Settings Menu</h3>
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <button class="nav-item" onclick="showSettingsSection('general')" style="text-align: left; background: var(--light-bg);">
+                            <span class="icon icon-settings"></span>
+                            General Settings
+                        </button>
+                        <button class="nav-item" onclick="showSettingsSection('users')" style="text-align: left;">
+                            <span>👤</span>
+                            User Management
+                        </button>
+                        <button class="nav-item" onclick="showSettingsSection('security')" style="text-align: left;">
+                            <span>🔒</span>
+                            Security
+                        </button>
+                        <button class="nav-item" onclick="showSettingsSection('logs')" style="text-align: left;">
+                            <span>📜</span>
+                            Activity Logs
+                        </button>
+                        <button class="nav-item" onclick="showSettingsSection('backup')" style="text-align: left;">
+                            <span>💾</span>
+                            Backup & Restore
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Settings Content -->
+                <div class="data-table-container" id="settingsContent">
+                    <h3 style="margin-bottom: 25px;">General Settings</h3>
+                    <form id="settingsForm">
+                        <div class="form-group">
+                            <label>Company Name</label>
+                            <input type="text" value="Warehouse Pro Industries" placeholder="Enter company name">
+                        </div>
+                        <div class="form-group">
+                            <label>Default Currency</label>
+                            <select>
+                                <option>CNY - Chinese Yuan</option>
+                                <option>USD - US Dollar</option>
+                                <option>THB - Thai Baht</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Time Zone</label>
+                            <select>
+                                <option>UTC+8 (Beijing/Singapore)</option>
+                                <option>UTC+7 (Bangkok)</option>
+                                <option>UTC+9 (Tokyo)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Date Format</label>
+                            <select>
+                                <option>YYYY-MM-DD</option>
+                                <option>DD/MM/YYYY</option>
+                                <option>MM/DD/YYYY</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Language</label>
+                            <select>
+                                <option>English</option>
+                                <option>中文</option>
+                                <option>ไทย</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-cancel" onclick="resetSettings()">Cancel</button>
+                            <button type="submit" class="btn-save">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div id="itemModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Quick Add Inventory</h3>
+                <button class="close-btn" onclick="closeModal('itemModal')">✕</button>
+            </div>
+            <form id="itemForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>SKU *</label>
+                        <input type="text" name="sku" placeholder="Enter SKU" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Warehouse *</label>
+                        <select name="warehouse_id" required>
+                            <option value="">Select Warehouse</option>
+                            <option value="1">Warehouse 1</option>
+                            <option value="2">Warehouse 2</option>
+                            <option value="3">Warehouse 3</option>
+                            <option value="4">Warehouse 4</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Lot Number</label>
+                        <input type="text" name="lot_no" placeholder="Enter lot number (optional)">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity *</label>
+                        <input type="number" name="quantity" step="0.01" placeholder="Enter quantity" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>UoM (Unit of Measure) *</label>
+                        <select name="uom" required>
+                            <option value="PCS">Pieces (PCS)</option>
+                            <option value="BOX">Box</option>
+                            <option value="CTN">Carton</option>
+                            <option value="KG">Kilogram</option>
+                            <option value="TON">Ton</option>
+                            <option value="L">Liter</option>
+                            <option value="M">Meter</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select name="status">
+                            <option value="available">Available</option>
+                            <option value="reserved">Reserved</option>
+                            <option value="quarantine">Quarantine</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Reference Number</label>
+                    <input type="text" name="reference_no" placeholder="PO number, invoice, etc. (optional)">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea name="notes" rows="3" placeholder="Additional notes (optional)"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal('itemModal')">Cancel</button>
+                    <button type="submit" class="btn-save">Add Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Location Modal -->
+    <div id="locationModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Location</h3>
+                <button class="close-btn" onclick="closeModal('locationModal')">✕</button>
+            </div>
+            <form id="locationForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Warehouse *</label>
+                        <select name="warehouse_id" required>
+                            <option value="">Select Warehouse</option>
+                            <option value="1">Warehouse 1</option>
+                            <option value="2">Warehouse 2</option>
+                            <option value="3">Warehouse 3</option>
+                            <option value="4">Warehouse 4</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Zone *</label>
+                        <input type="text" name="zone" placeholder="e.g., Zone A" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Aisle *</label>
+                        <input type="text" name="aisle" placeholder="e.g., 01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Rack *</label>
+                        <input type="text" name="rack" placeholder="e.g., 01" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Level *</label>
+                        <select name="level" required>
+                            <option value="">Select Level</option>
+                            <option value="Ground">Ground</option>
+                            <option value="Level1">Level 1</option>
+                            <option value="Level2">Level 2</option>
+                            <option value="Level3">Level 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Capacity *</label>
+                        <input type="number" name="capacity" placeholder="Enter capacity" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal('locationModal')">Cancel</button>
+                    <button type="submit" class="btn-save">Add Location</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // API Configuration
+        const API_BASE = 'api.php';
+        let currentUser = null;
+        let warehouseData = {};
+        let categoriesList = [];
+        
+        // Notification System
+        let notifications = [];
+
+        // Check session on page load
+        async function checkSession() {
+            try {
+                const response = await fetch(`${API_BASE}?r=session`);
+                const data = await response.json();
+                
+                if (!data.ok) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                
+                currentUser = data.user;
+                updateUserDisplay();
+                
+                // Load initial data
+                await loadDashboardData();
+                await loadCategories();
+                
+            } catch (error) {
+                console.error('Session check failed:', error);
+                window.location.href = 'login.html';
+            }
+        }
+
+        // Load categories for autocomplete
+        async function loadCategories() {
+            try {
+                const response = await fetch(`${API_BASE}?r=categories`);
+                const data = await response.json();
+                if (data.ok && data.rows) {
+                    categoriesList = data.rows.map(cat => cat.name);
+                }
+            } catch (error) {
+                console.error('Error loading categories:', error);
+            }
+        }
+
+        // Update user display
+        function updateUserDisplay() {
+            if (currentUser) {
+                document.getElementById('userName').textContent = currentUser.username;
+                document.getElementById('userRole').textContent = currentUser.role || 'User';
+                const initials = currentUser.username.split(' ').map(n => n[0]).join('').toUpperCase();
+                document.getElementById('userAvatar').textContent = initials || 'U';
+            }
+        }
+
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                // Load stats for all warehouses
+                await loadInventoryStats();
+                await loadRecentTransactions();
+                await loadWarehouseCards();
+                
+                // Generate notifications based on inventory
+                generateNotifications();
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                showToast('Error loading dashboard data', 'error');
+            }
+        }
+
+        // Load inventory statistics
+        async function loadInventoryStats() {
+            try {
+                // Get inventory summary from all warehouses
+                const promises = [1, 2, 3, 4].map(wh => 
+                    fetch(`${API_BASE}?r=inventory&warehouse_id=${wh}`)
+                        .then(r => r.json())
+                        .then(data => data.ok ? data.rows : [])
+                );
+                
+                const allInventory = (await Promise.all(promises)).flat();
+                
+                // Get items for pricing
+                const itemsResponse = await fetch(`${API_BASE}?r=items`);
+                const itemsData = await itemsResponse.json();
+                const itemsMap = {};
+                if (itemsData.ok) {
+                    itemsData.rows.forEach(item => {
+                        itemsMap[item.sku] = item;
+                    });
+                }
+                
+                // Calculate statistics
+                let totalItems = 0;
+                let totalValue = 0;
+                const uniqueSkus = new Set();
+                
+                allInventory.forEach(item => {
+                    const qty = parseFloat(item.quantity) || 0;
+                    totalItems += qty;
+                    uniqueSkus.add(item.sku);
+                    
+                    // Calculate value based on item price
+                    const itemInfo = itemsMap[item.sku];
+                    if (itemInfo && itemInfo.price) {
+                        totalValue += qty * parseFloat(itemInfo.price);
+                    }
+                });
+                
+                // Update UI
+                document.getElementById('totalItems').textContent = totalItems.toLocaleString();
+                document.getElementById('inventoryValue').textContent = `¥${totalValue.toLocaleString()}`;
+                document.getElementById('warehouseUtilization').textContent = uniqueSkus.size;
+                
+                // Store data for warehouse cards
+                for (let wh = 1; wh <= 4; wh++) {
+                    const whItems = allInventory.filter(item => item.warehouse_id == wh);
+                    const whSkus = new Set(whItems.map(item => item.sku));
+                    warehouseData[wh] = {
+                        totalItems: whItems.reduce((sum, item) => sum + parseFloat(item.quantity || 0), 0),
+                        uniqueSkus: whSkus.size,
+                        items: whItems,
+                        itemsMap: itemsMap
+                    };
+                }
+                
+            } catch (error) {
+                console.error('Error loading inventory stats:', error);
+            }
+        }
+
+        // Load recent transactions
+        async function loadRecentTransactions() {
+            try {
+                const response = await fetch(`${API_BASE}?r=transactions&limit=10`);
+                const data = await response.json();
+                
+                if (data.ok) {
+                    const tbody = document.getElementById('transactionsTableBody');
+                    tbody.innerHTML = '';
+                    
+                    // Update transaction count
+                    document.getElementById('pendingTransactions').textContent = data.rows.length;
+                    
+                    data.rows.forEach(tx => {
+                        const row = tbody.insertRow();
+                        const txDate = new Date(tx.created_at);
+                        const formattedDate = txDate.toLocaleString();
+                        
+                        row.innerHTML = `
+                            <td>#TRX-${tx.id.toString().padStart(6, '0')}</td>
+                            <td>${formattedDate}</td>
+                            <td>${tx.type}</td>
+                            <td>${tx.sku}${tx.lot_no ? ' - Lot ' + tx.lot_no : ''}</td>
+                            <td>${tx.quantity} ${tx.uom}</td>
+                            <td>Warehouse ${tx.warehouse_id}</td>
+                            <td>${tx.reference_no || '-'}</td>
+                            <td>
+                                <button onclick="viewTransaction('${tx.id}')" style="padding: 5px 10px; border-radius: 5px; border: 1px solid var(--border-color); background: white; cursor: pointer;">View</button>
+                            </td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading transactions:', error);
+            }
+        }
+
+        // Load warehouse cards
+        function loadWarehouseCards() {
+            const grid = document.getElementById('warehouseGrid');
+            grid.innerHTML = '';
+            
+            const warehouses = [
+                { id: 1, name: 'Warehouse 1', subtitle: '成品 - Finished Goods' },
+                { id: 2, name: 'Warehouse 2', subtitle: '低耗 - Fast Moving' },
+                { id: 3, name: 'Warehouse 3', subtitle: '原材料 - Raw Materials' },
+                { id: 4, name: 'Warehouse 4', subtitle: 'NG/废料 - Scrap' }
+            ];
+            
+            warehouses.forEach(wh => {
+                const data = warehouseData[wh.id] || { totalItems: 0, uniqueSkus: 0 };
+                const capacity = Math.min(95, Math.round((data.totalItems / 10000) * 100));
+                
+                const card = document.createElement('div');
+                card.className = 'warehouse-card';
+                card.onclick = () => navigateToWarehouse(`wh${wh.id}`);
+                
+                card.innerHTML = `
+                    <div class="warehouse-header">
+                        <div>
+                            <div class="warehouse-title">${wh.name}</div>
+                            <div class="warehouse-subtitle">${wh.subtitle}</div>
+                        </div>
+                        <div class="warehouse-status">Active</div>
+                    </div>
+                    <div class="warehouse-stats">
+                        <div class="warehouse-stat">
+                            <div class="warehouse-stat-value">${data.totalItems.toLocaleString()}</div>
+                            <div class="warehouse-stat-label">Total Items</div>
+                        </div>
+                        <div class="warehouse-stat">
+                            <div class="warehouse-stat-value">${data.uniqueSkus}</div>
+                            <div class="warehouse-stat-label">SKUs</div>
+                        </div>
+                        <div class="warehouse-stat">
+                            <div class="warehouse-stat-value">${capacity}%</div>
+                            <div class="warehouse-stat-label">Capacity</div>
+                        </div>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // Load inventory table
+async function loadInventoryTable(warehouseId = 'all') {
+    try {
+        const tbody = document.getElementById('inventoryTableBody');
+        tbody.innerHTML = '<tr><td colspan="10">Loading...</td></tr>';
+        
+        let allInventory = [];
+        
+        if (warehouseId === 'all') {
+            const promises = [1, 2, 3, 4].map(wh => 
+                fetch(`${API_BASE}?r=inventory&warehouse_id=${wh}`)
+                    .then(r => r.json())
+                    .then(data => data.ok ? data.rows : [])
+            );
+            allInventory = (await Promise.all(promises)).flat();
+        } else {
+            const response = await fetch(`${API_BASE}?r=inventory&warehouse_id=${warehouseId}`);
+            const data = await response.json();
+            allInventory = data.ok ? data.rows : [];
+        }
+        
+        tbody.innerHTML = '';
+        
+        if (allInventory.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="10">No inventory found</td></tr>';
+            return;
+        }
+        
+        allInventory.forEach(item => {
+            const row = tbody.insertRow();
+            const updatedDate = new Date(item.created_at);
+            
+            // Format quantity with hint
+            let quantityDisplay = `${item.quantity} ${item.uom}`;
+            if (item.hint) {
+                quantityDisplay += ` <span style="color: var(--text-secondary); font-size: 12px;">(${item.hint})</span>`;
+            }
+            
+            // Determine status badge color
+            let statusClass = 'active';
+            let statusText = item.stock_status || 'OK';
+            if (statusText === 'Below Min Stock') {
+                statusClass = 'inactive';
+            } else if (statusText === 'Near Min Stock') {
+                statusClass = 'pending';
+            }
+            
+            row.innerHTML = `
+                <td>${item.sku}</td>
+                <td>${item.lot_no || '-'}</td>
+                <td>Warehouse ${item.warehouse_id}</td>
+                <td>${quantityDisplay}</td>
+                <td>${item.min_stock || '0'}</td>
+                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                <td><span class="status-badge ${item.status === 'available' ? 'active' : 'pending'}">${item.status}</span></td>
+                <td>${updatedDate.toLocaleDateString()}</td>
+                <td>
+                    <button onclick="editInventoryItem('${item.id}')" style="padding: 5px 10px; border-radius: 5px; border: 1px solid var(--border-color); background: white; cursor: pointer;">Edit</button>
+                </td>
+            `;
+        });
+        
+    } catch (error) {
+        console.error('Error loading inventory:', error);
+        document.getElementById('inventoryTableBody').innerHTML = '<tr><td colspan="10">Error loading inventory</td></tr>';
+    }
+}
+
+        // Load Item Master table
+        async function loadItemsTable() {
+            try {
+                const tbody = document.getElementById('itemsTableBody');
+                tbody.innerHTML = '<tr><td colspan="11">Loading...</td></tr>';
+                
+                const response = await fetch(`${API_BASE}?r=items`);
+                const data = await response.json();
+                
+                tbody.innerHTML = '';
+                
+                if (!data.ok || data.rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="11">No items found</td></tr>';
+                    return;
+                }
+                
+                data.rows.forEach(item => {
+                    const row = tbody.insertRow();
+                    // Parse assigned warehouses
+                    let assignedWhs = '';
+                    if (item.assigned_warehouses) {
+                        try {
+                            const whIds = JSON.parse(item.assigned_warehouses);
+                            assignedWhs = whIds.join(', ');
+                        } catch (e) {
+                            assignedWhs = item.assigned_warehouses;
+                        }
+                    }
+                    
+                    row.innerHTML = `
+                        <td>${item.sku}</td>
+                        <td>${item.name}</td>
+                        <td>${item.category || '-'}</td>
+                        <td>${parseFloat(item.price).toFixed(2)}</td>
+                        <td>${item.currency}</td>
+                        <td>${item.uom || 'PCS'}</td>
+                        <td>${item.uom_mapping || '-'}</td>
+                        <td>WH${assignedWhs || '-'}</td>
+                        <td>${item.min_stock || '0'}</td>
+                        <td><span class="status-badge ${item.status === 'active' ? 'active' : 'inactive'}">${item.status}</span></td>
+                        <td>
+                            <button onclick="editItem('${item.id}')" style="padding: 5px 10px; border-radius: 5px; border: 1px solid var(--border-color); background: white; cursor: pointer;">Edit</button>
+                            <button onclick="deleteItem('${item.id}')" style="padding: 5px 10px; border-radius: 5px; border: 1px solid var(--danger-color); color: var(--danger-color); background: white; cursor: pointer;">Delete</button>
+                        </td>
+                    `;
+                });
+                
+            } catch (error) {
+                console.error('Error loading items:', error);
+                document.getElementById('itemsTableBody').innerHTML = '<tr><td colspan="11">Error loading items</td></tr>';
+            }
+        }
+
+        // Load Locations table
+        async function loadLocationsTable() {
+            try {
+                const tbody = document.getElementById('locationsTableBody');
+                tbody.innerHTML = '<tr><td colspan="10">Loading...</td></tr>';
+                
+                const response = await fetch(`${API_BASE}?r=locations`);
+                const data = await response.json();
+                
+                tbody.innerHTML = '';
+                
+                if (!data.ok || data.rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="10">No locations found</td></tr>';
+                    return;
+                }
+                
+                data.rows.forEach(location => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${location.location_code}</td>
+                        <td>Warehouse ${location.warehouse_id}</td>
+                        <td>${location.zone || '-'}</td>
+                        <td>${location.aisle || '-'}</td>
+                        <td>${location.rack || '-'}</td>
+                        <td>${location.level || '-'}</td>
+                        <td>${location.capacity}</td>
+                        <td>${location.used}</td>
+                        <td>${location.available}</td>
+                        <td><span class="status-badge ${location.status === 'active' ? 'active' : 'inactive'}">${location.status}</span></td>
+                    `;
+                });
+                
+            } catch (error) {
+                console.error('Error loading locations:', error);
+                document.getElementById('locationsTableBody').innerHTML = '<tr><td colspan="10">Error loading locations</td></tr>';
+            }
+        }
+
+        // Generate notifications based on inventory
+        function generateNotifications() {
+            notifications = [];
+            
+            // Check for low stock items
+            Object.entries(warehouseData).forEach(([whId, data]) => {
+                if (data.items && data.itemsMap) {
+                    data.items.forEach(item => {
+                        const itemInfo = data.itemsMap[item.sku];
+                        if (itemInfo && itemInfo.min_stock) {
+                            const minStock = parseFloat(itemInfo.min_stock);
+                            const currentStock = parseFloat(item.quantity);
+                            if (currentStock < minStock) {
+                                notifications.push({
+                                    id: notifications.length + 1,
+                                    type: 'warning',
+                                    title: 'Low Stock Alert',
+                                    message: `${item.sku} in Warehouse ${whId} is below minimum level (${currentStock} ${item.uom} < ${minStock} min)`,
+                                    time: 'Just now',
+                                    unread: true
+                                });
+                            }
+                        }
+                    });
+                }
+            });
+            
+            // Add some default notifications
+            if (notifications.length === 0) {
+                notifications = [
+                    {
+                        id: 1,
+                        type: 'info',
+                        title: 'System Ready',
+                        message: 'All systems are operational and inventory is up to date',
+                        time: 'Just now',
+                        unread: true
+                    }
+                ];
+            }
+            
+            initializeNotifications();
+        }
+
+        // Initialize notifications
+        function initializeNotifications() {
+            updateNotificationCount();
+            renderNotifications();
+        }
+
+        // Update notification count
+        function updateNotificationCount() {
+            const unreadCount = notifications.filter(n => n.unread).length;
+            const badge = document.getElementById('notificationCount');
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        // Render notifications
+        function renderNotifications() {
+            const list = document.getElementById('notificationList');
+            list.innerHTML = '';
+            
+            notifications.forEach(notif => {
+                const item = document.createElement('div');
+                item.className = `notification-item ${notif.unread ? 'unread' : ''}`;
+                item.onclick = () => markAsRead(notif.id);
+                
+                item.innerHTML = `
+                    <div class="notification-icon-wrapper ${notif.type}">
+                        ${getNotificationIcon(notif.type)}
+                    </div>
+                    <div class="notification-content">
+                        <div class="notification-title">${notif.title}</div>
+                        <div class="notification-message">${notif.message}</div>
+                        <div class="notification-time">${notif.time}</div>
+                    </div>
+                `;
+                
+                list.appendChild(item);
+            });
+        }
+
+        // Get notification icon based on type
+        function getNotificationIcon(type) {
+            switch(type) {
+                case 'danger': return '⚠️';
+                case 'warning': return '⏰';
+                case 'info': return 'ℹ️';
+                case 'success': return '✅';
+                default: return '📢';
+            }
+        }
+
+        // Toggle notifications dropdown
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notificationDropdown');
+            dropdown.classList.toggle('active');
+        }
+
+        // Mark notification as read
+        function markAsRead(id) {
+            const notif = notifications.find(n => n.id === id);
+            if (notif) {
+                notif.unread = false;
+                updateNotificationCount();
+                renderNotifications();
+            }
+        }
+
+        // Clear all notifications
+        function clearAllNotifications() {
+            notifications = [];
+            updateNotificationCount();
+            renderNotifications();
+            showToast('All notifications cleared', 'success');
+        }
+
+        // Tab switching functionality
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Remove active class from all tab buttons
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            tabBtns.forEach(btn => btn.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.closest('.tab-btn').classList.add('active');
+            
+            // Load data for specific tabs
+            if (tabName === 'inventory') {
+                loadInventoryTable('all');
+            } else if (tabName === 'items') {
+                loadItemsTable();
+            } else if (tabName === 'locations') {
+                loadLocationsTable();
+            }
+        }
+
+        // Modal functionality
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Autocomplete functionality
+        function setupAutocomplete(input, suggestions) {
+            const container = document.createElement('div');
+            container.className = 'autocomplete-container';
+            input.parentNode.insertBefore(container, input);
+            container.appendChild(input);
+            
+            const suggestionBox = document.createElement('div');
+            suggestionBox.className = 'autocomplete-suggestions';
+            container.appendChild(suggestionBox);
+            
+            let currentFocus = -1;
+            
+            input.addEventListener('input', function() {
+                const value = this.value.toLowerCase();
+                suggestionBox.innerHTML = '';
+                currentFocus = -1;
+                
+                if (!value) {
+                    suggestionBox.classList.remove('active');
+                    return;
+                }
+                
+                const filtered = suggestions.filter(s => 
+                    s.toLowerCase().includes(value)
+                ).slice(0, 10);
+                
+                if (filtered.length === 0) {
+                    suggestionBox.classList.remove('active');
+                    return;
+                }
+                
+                filtered.forEach((suggestion, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'autocomplete-suggestion';
+                    div.textContent = suggestion;
+                    div.addEventListener('click', function() {
+                        input.value = suggestion;
+                        suggestionBox.classList.remove('active');
+                    });
+                    suggestionBox.appendChild(div);
+                });
+                
+                suggestionBox.classList.add('active');
+            });
+            
+            input.addEventListener('keydown', function(e) {
+                const suggestions = suggestionBox.querySelectorAll('.autocomplete-suggestion');
+                if (e.keyCode === 40) { // Down
+                    currentFocus++;
+                    addActive(suggestions);
+                } else if (e.keyCode === 38) { // Up
+                    currentFocus--;
+                    addActive(suggestions);
+                } else if (e.keyCode === 13) { // Enter
+                    e.preventDefault();
+                    if (currentFocus > -1 && suggestions[currentFocus]) {
+                        suggestions[currentFocus].click();
+                    }
+                } else if (e.keyCode === 27) { // Escape
+                    suggestionBox.classList.remove('active');
+                }
+            });
+            
+            function addActive(items) {
+                if (!items) return;
+                removeActive(items);
+                if (currentFocus >= items.length) currentFocus = 0;
+                if (currentFocus < 0) currentFocus = items.length - 1;
+                items[currentFocus].classList.add('highlighted');
+            }
+            
+            function removeActive(items) {
+                for (let i = 0; i < items.length; i++) {
+                    items[i].classList.remove('highlighted');
+                }
+            }
+            
+            document.addEventListener('click', function(e) {
+                if (!container.contains(e.target)) {
+                    suggestionBox.classList.remove('active');
+                }
+            });
+        }
+
+        // Create Item Master Modal with autocomplete
+        function createItemModal() {
+            const modalHTML = `
+            <div id="itemMasterModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3>Add New Item</h3>
+                        <button class="close-btn" onclick="closeModal('itemMasterModal')">✕</button>
+                    </div>
+                    <form id="itemMasterForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>SKU *</label>
+                                <input type="text" name="sku" placeholder="Enter SKU" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Name *</label>
+                                <input type="text" name="name" placeholder="Enter item name" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Category</label>
+                                <input type="text" name="category" id="categoryInput" placeholder="Enter or select category">
+                            </div>
+                            <div class="form-group">
+                                <label>UoM *</label>
+                                <select name="uom" required>
+                                    <option value="PCS">PCS - Pieces</option>
+                                    <option value="BOX">BOX - Box</option>
+                                    <option value="CTN">CTN - Carton</option>
+                                    <option value="KG">KG - Kilogram</option>
+                                    <option value="TON">TON - Ton</option>
+                                    <option value="L">L - Liter</option>
+                                    <option value="M">M - Meter</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>UoM Mapping (Optional)</label>
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <input type="number" name="uom_qty" placeholder="480" style="width: 80px;" step="any">
+                                    <span name="uom_base_display" style="font-weight: 600; min-width: 40px;">pcs</span>
+                                    <span style="font-weight: 600;">=</span>
+                                    <span style="font-weight: 600;">1</span>
+                                    <input type="text" name="uom_converted" placeholder="box" style="width: 80px;">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Min Stock</label>
+                                <input type="number" name="min_stock" step="0.01" placeholder="Minimum stock level" value="0">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Price *</label>
+                                <input type="number" name="price" step="0.01" placeholder="Enter price" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Currency *</label>
+                                <select name="currency" required>
+                                    <option value="CNY">CNY - Chinese Yuan</option>
+                                    <option value="USD">USD - US Dollar</option>
+                                    <option value="THB">THB - Thai Baht</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Assigned Warehouses *</label>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <label style="font-weight: normal; display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" name="assigned_warehouses[]" value="1" style="width: auto;">
+                                    Warehouse 1 - 成品
+                                </label>
+                                <label style="font-weight: normal; display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" name="assigned_warehouses[]" value="2" style="width: auto;">
+                                    Warehouse 2 - 低耗
+                                </label>
+                                <label style="font-weight: normal; display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" name="assigned_warehouses[]" value="3" style="width: auto;">
+                                    Warehouse 3 - 原材料
+                                </label>
+                                <label style="font-weight: normal; display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" name="assigned_warehouses[]" value="4" style="width: auto;">
+                                    Warehouse 4 - NG/废料
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select name="status">
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                    <option value="discontinued">Discontinued</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea name="description" rows="3" placeholder="Item description (optional)"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-cancel" onclick="closeModal('itemMasterModal')">Cancel</button>
+                            <button type="submit" class="btn-save">Save Item</button>
+                        </div>
+                    </form>
+                </div>
+            </div>`;
+            
+            // Add modal to page if not exists
+            if (!document.getElementById('itemMasterModal')) {
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                
+                // Setup autocomplete for category
+                setTimeout(() => {
+                    const categoryInput = document.getElementById('categoryInput');
+                    if (categoryInput) {
+                        setupAutocomplete(categoryInput, categoriesList);
+                    }
+                }, 100);
+                
+                // Add form submit handler
+                document.getElementById('itemMasterForm').addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const formData = new FormData(e.target);
+                    const data = Object.fromEntries(formData);
+                    
+                    // Handle UoM and UoM mapping
+                    const uomQty = data.uom_qty;
+                    const uomConverted = data.uom_converted;
+                    const selectedUom = data.uom || 'PCS';
+                    
+                    if (uomQty && uomConverted) {
+                        data.uom_mapping = `${uomQty} ${selectedUom.toLowerCase()} = 1 ${uomConverted}`;
+                    }
+                    
+                    // Ensure min_stock is saved
+                    data.min_stock = data.min_stock || 0;
+                    
+                    // Handle assigned warehouses
+                    const checkboxes = e.target.querySelectorAll('input[name="assigned_warehouses[]"]:checked');
+                    const assignedWarehouses = Array.from(checkboxes).map(cb => cb.value);
+                    data.assigned_warehouses = JSON.stringify(assignedWarehouses);
+                    
+                    // Clean up temporary fields
+                    delete data.uom_qty;
+                    delete data.uom_converted;
+                    delete data['assigned_warehouses[]'];
+                    
+                    try {
+                        const response = await fetch(`${API_BASE}?r=items`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(data)
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (result.ok) {
+                            showToast('Item added successfully!', 'success');
+                            closeModal('itemMasterModal');
+                            e.target.reset();
+                            loadItemsTable();
+                            // Reload categories if new one was added
+                            await loadCategories();
+                        } else {
+                            showToast(result.error || 'Failed to add item', 'error');
+                        }
+                    } catch (error) {
+                        console.error('Error adding item:', error);
+                        showToast('Error adding item', 'error');
+                    }
+                });
+                
+                // Update UoM base display when UoM changes
+                const form = document.getElementById('itemMasterForm');
+                form.uom.addEventListener('change', function() {
+                    const baseDisplay = form.querySelector('[name="uom_base_display"]');
+                    if (baseDisplay) {
+                        baseDisplay.textContent = this.value.toLowerCase();
+                    }
+                });
+            }
+        }
+
+        // Show Item Modal
+        function showItemModal() {
+            createItemModal();
+            showModal('itemMasterModal');
+        }
+
+        // Edit item function
+        async function editItem(id) {
+            try {
+                const response = await fetch(`${API_BASE}?r=items`);
+                const data = await response.json();
+                
+                if (data.ok) {
+                    const item = data.rows.find(i => i.id == id);
+                    if (item) {
+                        createItemModal();
+                        
+                        // Wait for modal to be created
+                        setTimeout(() => {
+                            const form = document.getElementById('itemMasterForm');
+                            form.sku.value = item.sku;
+                            form.sku.disabled = true;
+                            form.name.value = item.name;
+                            form.category.value = item.category || '';
+                            form.price.value = item.price;
+                            form.currency.value = item.currency;
+                            form.uom.value = item.uom || 'PCS';
+                            form.min_stock.value = item.min_stock || 0;
+                            
+                            // Update UoM base display
+                            const baseDisplay = form.querySelector('[name="uom_base_display"]');
+                            if (baseDisplay) {
+                                baseDisplay.textContent = (item.uom || 'PCS').toLowerCase();
+                            }
+                            
+                            // Handle UoM mapping
+                            if (item.uom_mapping) {
+                                const match = item.uom_mapping.match(/(\d+\.?\d*)\s*(\w+)\s*=\s*1\s*(\w+)/);
+                                if (match) {
+                                    form.uom_qty.value = match[1];
+                                    form.uom_converted.value = match[3];
+                                }
+                            }
+                            
+                            // Handle assigned warehouses
+                            if (item.assigned_warehouses) {
+                                try {
+                                    const assignedWhs = JSON.parse(item.assigned_warehouses);
+                                    form.querySelectorAll('input[name="assigned_warehouses[]"]').forEach(cb => {
+                                        cb.checked = assignedWhs.includes(cb.value);
+                                    });
+                                } catch (e) {
+                                    console.error('Error parsing assigned warehouses:', e);
+                                }
+                            }
+                            
+                            form.status.value = item.status;
+                            form.description.value = item.description || '';
+                            
+                            const submitBtn = form.querySelector('.btn-save');
+                            submitBtn.textContent = 'Update Item';
+                            
+                            // Setup autocomplete for category
+                            const categoryInput = document.getElementById('categoryInput');
+                            if (categoryInput) {
+                                setupAutocomplete(categoryInput, categoriesList);
+                            }
+                            
+                            form.onsubmit = async function(e) {
+                                e.preventDefault();
+                                const formData = new FormData(e.target);
+                                const updateData = Object.fromEntries(formData);
+                                delete updateData.sku;
+                                
+                                // Handle UoM and UoM mapping
+                                const uomQty = updateData.uom_qty;
+                                const uomConverted = updateData.uom_converted;
+                                const selectedUom = updateData.uom || 'PCS';
+                                
+                                if (uomQty && uomConverted) {
+                                    updateData.uom_mapping = `${uomQty} ${selectedUom.toLowerCase()} = 1 ${uomConverted}`;
+                                }
+                                
+                                // Ensure min_stock is saved
+                                updateData.min_stock = updateData.min_stock || 0;
+                                
+                                // Handle assigned warehouses
+                                const checkboxes = e.target.querySelectorAll('input[name="assigned_warehouses[]"]:checked');
+                                const assignedWarehouses = Array.from(checkboxes).map(cb => cb.value);
+                                updateData.assigned_warehouses = JSON.stringify(assignedWarehouses);
+                                
+                                // Clean up temporary fields
+                                delete updateData.uom_qty;
+                                delete updateData.uom_converted;
+                                delete updateData['assigned_warehouses[]'];
+                                
+                                const updateResponse = await fetch(`${API_BASE}?r=items&id=${id}`, {
+                                    method: 'PUT',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(updateData)
+                                });
+                                
+                                const result = await updateResponse.json();
+                                if (result.ok) {
+                                    showToast('Item updated successfully!', 'success');
+                                    closeModal('itemMasterModal');
+                                    loadItemsTable();
+                                    // Reload categories if new one was added
+                                    await loadCategories();
+                                } else {
+                                    showToast(result.error || 'Failed to update item', 'error');
+                                }
+                            };
+                            
+                            showModal('itemMasterModal');
+                        }, 100);
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading item for edit:', error);
+                showToast('Error loading item', 'error');
+            }
+        }
+
+        // Delete item function
+        async function deleteItem(id) {
+            if (!confirm('Are you sure you want to delete this item?')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}?r=items&id=${id}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (result.ok) {
+                    showToast('Item deleted successfully!', 'success');
+                    loadItemsTable();
+                } else {
+                    showToast(result.error || 'Failed to delete item', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting item:', error);
+                showToast('Error deleting item', 'error');
+            }
+        }
+
+        // Toast notification system
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icon = type === 'success' ? '✅' : 
+                        type === 'error' ? '❌' : 
+                        type === 'warning' ? '⚠️' : 'ℹ️';
+            
+            toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Fixed Navigation functions
+        function navigateToWarehouse(warehouse) {
+            const pageMap = {
+                'wh1': 'warehouse1.html',
+                'wh2': 'warehouse2.html', 
+                'wh3': 'warehouse3.html',
+                'wh4': 'warehouse4.html'
+            };
+            
+            if (pageMap[warehouse]) {
+                window.location.href = pageMap[warehouse];
+            }
+        }
+
+        function navigateToPage(page) {
+            const pageMap = {
+                'transactions': 'transactions.html',
+                'reports': 'reports.html'
+            };
+            
+            if (pageMap[page]) {
+                window.location.href = pageMap[page];
+            }
+        }
+
+        // Export report function
+        function exportReport() {
+            showToast('Generating report...', 'info');
+            setTimeout(() => {
+                showToast('Report exported successfully!', 'success');
+            }, 2000);
+        }
+
+        // View transaction details
+        function viewTransaction(transactionId) {
+            showToast(`Opening transaction ${transactionId}...`, 'info');
+        }
+
+        // Edit inventory item
+        function editInventoryItem(id) {
+            showToast(`Opening edit form for item ${id}...`, 'info');
+        }
+
+        // Filter inventory
+        function filterInventory(warehouseId) {
+            loadInventoryTable(warehouseId);
+            showToast(`Filtering by warehouse ${warehouseId}...`, 'info');
+        }
+
+        // Update chart
+        function updateChart(chartType, period) {
+            showToast(`Updating ${chartType} chart for last ${period} days...`, 'info');
+        }
+
+        // View capacity details
+        function viewCapacityDetails() {
+            showToast('Loading capacity details...', 'info');
+        }
+
+        // Settings section switching
+        function showSettingsSection(section) {
+            showToast(`Loading ${section} settings...`, 'info');
+        }
+
+        // Reset settings
+        function resetSettings() {
+            if (confirm('Are you sure you want to reset settings?')) {
+                showToast('Settings reset to default', 'warning');
+            }
+        }
+
+        // Refresh data
+        async function refreshData() {
+            showToast('Refreshing data...', 'info');
+            try {
+                await loadDashboardData();
+                await loadCategories();
+                showToast('Data refreshed successfully!', 'success');
+            } catch (error) {
+                showToast('Error refreshing data', 'error');
+            }
+        }
+
+        // Open search
+        function openSearch() {
+            showToast('Search feature coming soon...', 'info');
+        }
+
+        // Toggle sidebar
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('active');
+        }
+
+        // Toggle user menu
+        function toggleUserMenu() {
+            if (confirm('Do you want to logout?')) {
+                logout();
+            }
+        }
+
+        // Logout function
+        async function logout() {
+            try {
+                await fetch(`${API_BASE}?r=logout`, { method: 'POST' });
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+                window.location.href = 'login.html';
+            }
+        }
+
+        // Search table functionality
+        function searchTable(input, tableId) {
+            const searchTerm = input.value.toLowerCase();
+            const table = document.getElementById(tableId);
+            if (table) {
+                const rows = table.querySelectorAll('tbody tr');
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? '' : 'none';
+                });
+            }
+        }
+
+        // Update date and time
+        function updateDateTime() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            document.getElementById('currentDateTime').textContent = now.toLocaleDateString('en-US', options);
+        }
+
+        // Form submission handlers
+        document.getElementById('itemForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                const response = await fetch(`${API_BASE}?r=inventory`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.ok) {
+                    showToast('Item added successfully!', 'success');
+                    closeModal('itemModal');
+                    e.target.reset();
+                    
+                    // Reload data
+                    await loadDashboardData();
+                } else {
+                    showToast(result.error || 'Failed to add item', 'error');
+                }
+            } catch (error) {
+                console.error('Error adding item:', error);
+                showToast('Error adding item', 'error');
+            }
+        });
+
+        document.getElementById('locationForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                const response = await fetch(`${API_BASE}?r=locations`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.ok) {
+                    showToast('Location added successfully!', 'success');
+                    closeModal('locationModal');
+                    e.target.reset();
+                    if (document.getElementById('locations').classList.contains('active')) {
+                        loadLocationsTable();
+                    }
+                } else {
+                    showToast(result.error || 'Failed to add location', 'error');
+                }
+            } catch (error) {
+                console.error('Error adding location:', error);
+                showToast('Error adding location', 'error');
+            }
+        });
+
+        document.getElementById('settingsForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            showToast('Settings saved successfully!', 'success');
+        });
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+            
+            // Close notification dropdown when clicking outside
+            const notifDropdown = document.getElementById('notificationDropdown');
+            const notifIcon = document.querySelector('.notification-icon');
+            if (!notifIcon.contains(event.target) && !notifDropdown.contains(event.target)) {
+                notifDropdown.classList.remove('active');
+            }
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', async function() {
+            console.log('Dashboard loading...');
+            
+            // Check session first
+            await checkSession();
+            
+            // Update date/time
+            updateDateTime();
+            setInterval(updateDateTime, 60000); // Update every minute
+            
+            // Auto-refresh data every 30 seconds
+            setInterval(async () => {
+                await loadDashboardData();
+            }, 30000);
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl + K for search
+            if (e.ctrlKey && e.key === 'k') {
+                e.preventDefault();
+                openSearch();
+            }
+            
+            // Escape to close modals
+            if (e.key === 'Escape') {
+                const modals = document.querySelectorAll('.modal.active');
+                modals.forEach(modal => modal.classList.remove('active'));
+            }
+        });
+    </script>
+</body>
+</html>
